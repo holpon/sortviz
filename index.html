@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SortViz | Визуализация алгоритмов сортировки</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        :root {
+            --primary: #4361ee;
+            --primary-dark: #3a56d4;
+            --secondary: #7209b7;
+            --accent: #f72585;
+            --success: #4cc9f0;
+            --warning: #ff9e00;
+            --danger: #f94144;
+            --light: #f8f9fa;
+            --dark: #212529;
+            --gray: #6c757d;
+            --bg: #0a0e17;
+            --card-bg: #1a1f2e;
+            --border: #2a3142;
+        }
+
+        body {
+            background: linear-gradient(135deg, var(--bg) 0%, #141927 100%);
+            color: var(--light);
+            min-height: 100vh;
+            padding-bottom: 40px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* Header */
+        header {
+            background: rgba(26, 31, 46, 0.95);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border);
+            padding: 20px 0;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        .logo-text h1 {
+            font-size: 24px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            font-weight: 700;
+        }
+
+        .logo-text p {
+            font-size: 12px;
+            color: var(--gray);
+        }
+
+        /* Hero section */
+        .hero {
+            text-align: center;
+            padding: 60px 0 40px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .hero h2 {
+            font-size: 42px;
+            margin-bottom: 15px;
+            background: linear-gradient(90deg, #4cc9f0, #f72585);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .hero p {
+            font-size: 18px;
+            color: #adb5bd;
+            line-height: 1.6;
+        }
+
+        /* Main layout */
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 30px;
+            margin-top: 20px;
+        }
+
+        @media (max-width: 900px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Visualization area */
+        .visualization-container {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 25px;
+            border: 1px solid var(--border);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .array-container {
+            height: 300px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            gap: 2px; /* Уменьшил отступ между столбцами */
+            padding: 20px;
+            background: rgba(10, 14, 23, 0.7);
+            border-radius: 12px;
+            margin-bottom: 25px;
+            border: 1px solid var(--border);
+            position: relative;
+            overflow-x: auto; /* Добавил горизонтальную прокрутку для больших массивов */
+            overflow-y: hidden;
+        }
+
+        .array-bar {
+            background: linear-gradient(to top, var(--primary), var(--primary-dark));
+            border-radius: 3px 3px 0 0;
+            transition: all 0.2s ease;
+            position: relative;
+            min-width: 10px; /* Минимальная ширина */
+            flex: 1 1 auto; /* Гибкое распределение ширины */
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            font-weight: 600;
+            color: white;
+            padding-top: 5px;
+        }
+
+        /* Адаптивный размер текста для столбцов */
+        .array-bar .array-value {
+            position: absolute;
+            top: -25px;
+            font-size: 12px; /* Уменьшил размер шрифта */
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        /* Для очень больших массивов скрываем значения */
+        .array-bar.small .array-value {
+            display: none;
+        }
+
+        .array-bar.compared {
+            background: linear-gradient(to top, var(--warning), #ff9100);
+        }
+
+        .array-bar.swapped {
+            background: linear-gradient(to top, var(--accent), #e11572);
+        }
+
+        .array-bar.pivot {
+            background: linear-gradient(to top, var(--secondary), #6411a5);
+        }
+
+        .array-bar.sorted {
+            background: linear-gradient(to top, var(--success), #00b4d8);
+        }
+
+        /* Controls */
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .control-group {
+            background: rgba(10, 14, 23, 0.7);
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+        }
+
+        .control-group h3 {
+            font-size: 16px;
+            margin-bottom: 10px;
+            color: var(--success);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .control-group h3 i {
+            font-size: 14px;
+        }
+
+        .buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 10px 16px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-size: 14px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(67, 97, 238, 0.4);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, var(--success), #00b4d8);
+            color: white;
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, var(--warning), #ff9100);
+            color: white;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, var(--danger), #e63946);
+            color: white;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+            box-shadow: none !important;
+        }
+
+        .algorithm-buttons {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .algorithm-btn {
+            padding: 12px 5px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+            font-weight: 600;
+            font-size: 13px;
+        }
+
+        .algorithm-btn:hover {
+            background: rgba(67, 97, 238, 0.2);
+            border-color: var(--primary);
+        }
+
+        .algorithm-btn.active {
+            background: rgba(67, 97, 238, 0.3);
+            border-color: var(--primary);
+            color: var(--success);
+            box-shadow: 0 0 15px rgba(67, 97, 238, 0.3);
+        }
+
+        .slider-container {
+            padding: 10px 0;
+        }
+
+        .slider {
+            width: 100%;
+            height: 8px;
+            -webkit-appearance: none;
+            appearance: none;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            outline: none;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            cursor: pointer;
+            border: 3px solid var(--bg);
+        }
+
+        .slider-value {
+            text-align: center;
+            margin-top: 8px;
+            font-size: 14px;
+            color: var(--success);
+            font-weight: 600;
+        }
+
+        /* Stats panel */
+        .stats-panel {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 25px;
+            border: 1px solid var(--border);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .stats-panel h2 {
+            font-size: 22px;
+            margin-bottom: 20px;
+            color: var(--success);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .stats-panel h2 i {
+            color: var(--primary);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card {
+            background: rgba(10, 14, 23, 0.7);
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+        }
+
+        .stat-card h4 {
+            font-size: 14px;
+            color: var(--gray);
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--light);
+        }
+
+        .stat-value span {
+            font-size: 14px;
+            color: var(--gray);
+            font-weight: normal;
+        }
+
+        /* Legend */
+        .legend {
+            margin-top: 25px;
+        }
+
+        .legend h3 {
+            font-size: 16px;
+            margin-bottom: 15px;
+            color: var(--success);
+        }
+
+        .legend-items {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+        }
+
+        .legend-text {
+            font-size: 14px;
+            color: #adb5bd;
+        }
+
+        /* Info section */
+        .info-section {
+            margin-top: 40px;
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 30px;
+            border: 1px solid var(--border);
+        }
+
+        .info-section h2 {
+            font-size: 24px;
+            margin-bottom: 20px;
+            color: var(--success);
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+        }
+
+        .info-card {
+            background: rgba(10, 14, 23, 0.7);
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+        }
+
+        .info-card h3 {
+            font-size: 18px;
+            margin-bottom: 15px;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .info-card p {
+            color: #adb5bd;
+            line-height: 1.6;
+            font-size: 15px;
+        }
+
+        .complexity-list {
+            list-style: none;
+            margin-top: 10px;
+        }
+
+        .complexity-list li {
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            color: #adb5bd;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .complexity-list li:last-child {
+            border-bottom: none;
+        }
+
+        .complexity-value {
+            color: var(--success);
+            font-weight: 600;
+        }
+
+        /* Footer */
+        footer {
+            text-align: center;
+            margin-top: 50px;
+            padding-top: 30px;
+            border-top: 1px solid var(--border);
+            color: var(--gray);
+            font-size: 14px;
+        }
+
+        .footer-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .footer-content {
+                flex-direction: column;
+            }
+        }
+
+        .project-info {
+            text-align: left;
+        }
+
+        .project-info h4 {
+            color: var(--light);
+            margin-bottom: 5px;
+        }
+
+        .student-info {
+            font-size: 13px;
+        }
+
+        /* Animations */
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .pulse {
+            animation: pulse 0.5s ease;
+        }
+
+        @keyframes highlight {
+            0% { box-shadow: 0 0 0 0 rgba(76, 201, 240, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(76, 201, 240, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(76, 201, 240, 0); }
+        }
+
+        .highlight {
+            animation: highlight 1s ease;
+        }
+
+        /* Предупреждение при больших массивах */
+        .size-warning {
+            display: none;
+            background: rgba(255, 193, 7, 0.1);
+            border: 1px solid var(--warning);
+            color: var(--warning);
+            padding: 10px;
+            border-radius: 8px;
+            margin-top: 10px;
+            font-size: 12px;
+            text-align: center;
+        }
+
+        .size-warning.show {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header>
+        <div class="container header-content">
+            <div class="logo">
+                <div class="logo-icon">
+                    <i class="fas fa-sort-amount-down"></i>
+                </div>
+                <div class="logo-text">
+                    <h1>SortViz</h1>
+                    <p>Визуализация алгоритмов сортировки</p>
+                </div>
+            </div>
+            <div class="project-badge">
+                <div class="btn-secondary" style="padding: 8px 16px;">
+                    <i class="fas fa-user-graduate"></i> 
+                    Проект: Разработка интерактивного веб-приложения
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="container">
+            <h2>Визуализация алгоритмов сортировки</h2>
+            <p>Интерактивная платформа для изучения и сравнения алгоритмов сортировки. Наблюдайте в реальном времени, как различные алгоритмы упорядочивают данные, и анализируйте их эффективность.</p>
+        </div>
+    </section>
+
+    <!-- Main Content -->
+    <div class="container">
+        <div class="main-content">
+            <!-- Left Column: Visualization -->
+            <div class="visualization-column">
+                <div class="visualization-container">
+                    <h2 style="margin-bottom: 20px; color: var(--success);">
+                        <i class="fas fa-chart-bar"></i> Визуализация массива
+                    </h2>
+                    
+                    <div class="array-container" id="array-container">
+                        <!-- Array bars will be generated here -->
+                    </div>
+
+                    <!-- Предупреждение о больших массивах -->
+                    <div class="size-warning" id="size-warning">
+                        <i class="fas fa-exclamation-triangle"></i> 
+                        При большом размере массива значения скрываются для лучшей визуализации
+                    </div>
+
+                    <!-- Controls -->
+                    <div class="controls">
+                        <div class="control-group">
+                            <h3><i class="fas fa-play-circle"></i> Управление</h3>
+                            <div class="buttons">
+                                <button class="btn btn-primary" id="start-btn">
+                                    <i class="fas fa-play"></i> Старт
+                                </button>
+                                <button class="btn btn-warning" id="pause-btn" disabled>
+                                    <i class="fas fa-pause"></i> Пауза
+                                </button>
+                                <button class="btn btn-danger" id="reset-btn">
+                                    <i class="fas fa-redo"></i> Сброс
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="control-group">
+                            <h3><i class="fas fa-sliders-h"></i> Настройки</h3>
+                            <div class="buttons">
+                                <button class="btn btn-secondary" id="generate-btn">
+                                    <i class="fas fa-random"></i> Новый массив
+                                </button>
+                                <button class="btn btn-secondary" id="step-btn">
+                                    <i class="fas fa-step-forward"></i> Шаг
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="control-group">
+                            <h3><i class="fas fa-tachometer-alt"></i> Скорость</h3>
+                            <div class="slider-container">
+                                <input type="range" min="1" max="100" value="50" class="slider" id="speed-slider">
+                                <div class="slider-value" id="speed-value">Средняя</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Algorithm Selection -->
+                    <div class="control-group">
+                        <h3><i class="fas fa-code"></i> Алгоритмы сортировки</h3>
+                        <div class="algorithm-buttons">
+                            <div class="algorithm-btn active" data-algorithm="bubble">
+                                <i class="fas fa-water"></i> Пузырьковая
+                            </div>
+                            <div class="algorithm-btn" data-algorithm="quick">
+                                <i class="fas fa-bolt"></i> Быстрая
+                            </div>
+                            <div class="algorithm-btn" data-algorithm="selection">
+                                <i class="fas fa-mouse-pointer"></i> Выбором
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Stats -->
+            <div class="stats-column">
+                <div class="stats-panel">
+                    <h2><i class="fas fa-chart-line"></i> Статистика</h2>
+                    
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <h4>Сравнений</h4>
+                            <div class="stat-value" id="comparisons">0</div>
+                        </div>
+                        <div class="stat-card">
+                            <h4>Обменов</h4>
+                            <div class="stat-value" id="swaps">0</div>
+                        </div>
+                        <div class="stat-card">
+                            <h4>Время</h4>
+                            <div class="stat-value" id="time">0<span>мс</span></div>
+                        </div>
+                        <div class="stat-card">
+                            <h4>Размер массива</h4>
+                            <div class="stat-value" id="array-size">20</div>
+                        </div>
+                    </div>
+
+                    <div class="control-group">
+                        <h3><i class="fas fa-expand-arrows-alt"></i> Размер массива</h3>
+                        <div class="slider-container">
+                            <input type="range" min="5" max="50" value="20" class="slider" id="size-slider">
+                            <div class="slider-value" id="size-value">20 элементов</div>
+                        </div>
+                    </div>
+
+                    <!-- Legend -->
+                    <div class="legend">
+                        <h3><i class="fas fa-palette"></i> Легенда</h3>
+                        <div class="legend-items">
+                            <div class="legend-item">
+                                <div class="legend-color" style="background: linear-gradient(to top, #4361ee, #3a56d4);"></div>
+                                <div class="legend-text">Обычный</div>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background: linear-gradient(to top, #ff9e00, #ff9100);"></div>
+                                <div class="legend-text">Сравнивается</div>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background: linear-gradient(to top, #f72585, #e11572);"></div>
+                                <div class="legend-text">Меняется</div>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background: linear-gradient(to top, #7209b7, #6411a5);"></div>
+                                <div class="legend-text">Опорный</div>
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-color" style="background: linear-gradient(to top, #4cc9f0, #00b4d8);"></div>
+                                <div class="legend-text">Отсортирован</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Info Section -->
+        <div class="info-section">
+            <h2><i class="fas fa-info-circle"></i> Об алгоритмах сортировки</h2>
+            <div class="info-grid">
+                <div class="info-card">
+                    <h3><i class="fas fa-water"></i> Пузырьковая сортировка</h3>
+                    <p>Простейший алгоритм, который многократно проходит через массив, сравнивая соседние элементы и меняя их местами, если они находятся в неправильном порядке.</p>
+                    <ul class="complexity-list">
+                        <li>Сложность (лучший случай): <span class="complexity-value">O(n)</span></li>
+                        <li>Сложность (средний случай): <span class="complexity-value">O(n²)</span></li>
+                        <li>Сложность (худший случай): <span class="complexity-value">O(n²)</span></li>
+                        <li>Память: <span class="complexity-value">O(1)</span></li>
+                    </ul>
+                </div>
+                
+                <div class="info-card">
+                    <h3><i class="fas fa-bolt"></i> Быстрая сортировка</h3>
+                    <p>Эффективный алгоритм, использующий стратегию "разделяй и властвуй". Выбирает опорный элемент и разделяет массив на две части: элементы меньше опорного и больше.</p>
+                    <ul class="complexity-list">
+                        <li>Сложность (лучший случай): <span class="complexity-value">O(n log n)</span></li>
+                        <li>Сложность (средний случай): <span class="complexity-value">O(n log n)</span></li>
+                        <li>Сложность (худший случай): <span class="complexity-value">O(n²)</span></li>
+                        <li>Память: <span class="complexity-value">O(log n)</span></li>
+                    </ul>
+                </div>
+                
+                <div class="info-card">
+                    <h3><i class="fas fa-mouse-pointer"></i> Сортировка выбором</h3>
+                    <p>Алгоритм делит массив на отсортированную и неотсортированную части. На каждом шаге находится минимальный элемент из неотсортированной части и помещается в конец отсортированной.</p>
+                    <ul class="complexity-list">
+                        <li>Сложность (лучший случай): <span class="complexity-value">O(n²)</span></li>
+                        <li>Сложность (средний случай): <span class="complexity-value">O(n²)</span></li>
+                        <li>Сложность (худший случай): <span class="complexity-value">O(n²)</span></li>
+                        <li>Память: <span class="complexity-value">O(1)</span></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer>
+        <div class="container footer-content">
+            <div class="project-info">
+                <h4>Творческий итоговый проект</h4>
+                <p class="student-info">Яковлев Никита Юрьевич | Группа 25-ИС-2</p>
+                <p class="student-info">Специальность: 09.02.07 "Информационные системы и программирование"</p>
+                <p class="student-info">Тема: "Разработка интерактивного веб-приложения для визуализации алгоритмов сортировки"</p>
+            </div>
+            <div class="year-info">
+                <p>Тимашевск 2026</p>
+                <p style="margin-top: 5px; font-size: 12px;">СЕВЕРО — КАВКАЗСКИЙ ТЕХНИКУМ "Знание"</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Глобальные переменные
+        let array = [];
+        let arraySize = 20;
+        let algorithm = 'bubble';
+        let isSorting = false;
+        let isPaused = false;
+        let speed = 50;
+        let stats = {
+            comparisons: 0,
+            swaps: 0,
+            time: 0
+        };
+        let startTime;
+        let animationQueue = [];
+        let currentStep = 0;
+
+        // DOM элементы
+        const arrayContainer = document.getElementById('array-container');
+        const startBtn = document.getElementById('start-btn');
+        const pauseBtn = document.getElementById('pause-btn');
+        const resetBtn = document.getElementById('reset-btn');
+        const generateBtn = document.getElementById('generate-btn');
+        const stepBtn = document.getElementById('step-btn');
+        const speedSlider = document.getElementById('speed-slider');
+        const speedValue = document.getElementById('speed-value');
+        const sizeSlider = document.getElementById('size-slider');
+        const sizeValue = document.getElementById('size-value');
+        const algorithmBtns = document.querySelectorAll('.algorithm-btn');
+        const comparisonsEl = document.getElementById('comparisons');
+        const swapsEl = document.getElementById('swaps');
+        const timeEl = document.getElementById('time');
+        const arraySizeEl = document.getElementById('array-size');
+        const sizeWarning = document.getElementById('size-warning');
+
+        // Инициализация
+        document.addEventListener('DOMContentLoaded', function() {
+            generateArray();
+            updateStatsDisplay();
+            setupEventListeners();
+            updateSpeedDisplay();
+        });
+
+        // Генерация массива
+        function generateArray() {
+            array = [];
+            for (let i = 0; i < arraySize; i++) {
+                array.push(Math.floor(Math.random() * 95) + 5); // Значения от 5 до 100
+            }
+            renderArray();
+            resetStats();
+        }
+
+        // Отрисовка массива с адаптацией под размер
+        function renderArray() {
+            arrayContainer.innerHTML = '';
+            
+            // Показываем/скрываем предупреждение
+            if (arraySize > 30) {
+                sizeWarning.classList.add('show');
+            } else {
+                sizeWarning.classList.remove('show');
+            }
+            
+            array.forEach((value, index) => {
+                const bar = document.createElement('div');
+                bar.className = 'array-bar';
+                
+                // Рассчитываем высоту (максимальная высота 250px)
+                const maxHeight = 250;
+                const heightPercentage = value / 100;
+                bar.style.height = `${heightPercentage * maxHeight}px`;
+                
+                // Для больших массивов скрываем значения
+                if (arraySize > 25) {
+                    bar.classList.add('small');
+                }
+                
+                const valueLabel = document.createElement('div');
+                valueLabel.className = 'array-value';
+                valueLabel.textContent = value;
+                bar.appendChild(valueLabel);
+                
+                arrayContainer.appendChild(bar);
+            });
+        }
+
+        // Сброс статистики
+        function resetStats() {
+            stats.comparisons = 0;
+            stats.swaps = 0;
+            stats.time = 0;
+            currentStep = 0;
+            animationQueue = [];
+            updateStatsDisplay();
+        }
+
+        // Обновление отображения статистики
+        function updateStatsDisplay() {
+            comparisonsEl.textContent = stats.comparisons;
+            swapsEl.textContent = stats.swaps;
+            timeEl.textContent = stats.time;
+            arraySizeEl.textContent = arraySize;
+        }
+
+        // Настройка обработчиков событий
+        function setupEventListeners() {
+            // Кнопка генерации массива
+            generateBtn.addEventListener('click', function() {
+                if (!isSorting) {
+                    generateArray();
+                }
+            });
+
+            // Кнопка старта
+            startBtn.addEventListener('click', function() {
+                if (!isSorting) {
+                    startSorting();
+                }
+            });
+
+            // Кнопка паузы
+            pauseBtn.addEventListener('click', function() {
+                if (isSorting) {
+                    isPaused = !isPaused;
+                    pauseBtn.innerHTML = isPaused ? 
+                        '<i class="fas fa-play"></i> Продолжить' : 
+                        '<i class="fas fa-pause"></i> Пауза';
+                    pauseBtn.classList.toggle('btn-success', isPaused);
+                    pauseBtn.classList.toggle('btn-warning', !isPaused);
+                    
+                    if (!isPaused && animationQueue.length > 0) {
+                        processAnimationQueue();
+                    }
+                }
+            });
+
+            // Кнопка сброса
+            resetBtn.addEventListener('click', function() {
+                isSorting = false;
+                isPaused = false;
+                resetStats();
+                generateArray();
+                startBtn.disabled = false;
+                pauseBtn.disabled = true;
+                pauseBtn.innerHTML = '<i class="fas fa-pause"></i> Пауза';
+                pauseBtn.classList.remove('btn-success');
+                pauseBtn.classList.add('btn-warning');
+            });
+
+            // Кнопка шага
+            stepBtn.addEventListener('click', function() {
+                if (isSorting && isPaused && animationQueue.length > 0) {
+                    executeNextStep();
+                }
+            });
+
+            // Слайдер скорости
+            speedSlider.addEventListener('input', function() {
+                speed = parseInt(this.value);
+                updateSpeedDisplay();
+            });
+
+            // Слайдер размера массива
+            sizeSlider.addEventListener('input', function() {
+                if (!isSorting) {
+                    arraySize = parseInt(this.value);
+                    sizeValue.textContent = `${arraySize} элементов`;
+                    generateArray();
+                }
+            });
+
+            // Кнопки выбора алгоритма
+            algorithmBtns.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    if (!isSorting) {
+                        algorithmBtns.forEach(b => b.classList.remove('active'));
+                        this.classList.add('active');
+                        algorithm = this.dataset.algorithm;
+                    }
+                });
+            });
+        }
+
+        // Обновление отображения скорости
+        function updateSpeedDisplay() {
+            let speedText;
+            if (speed < 20) speedText = 'Очень медленно';
+            else if (speed < 40) speedText = 'Медленно';
+            else if (speed < 60) speedText = 'Средняя';
+            else if (speed < 80) speedText = 'Быстро';
+            else speedText = 'Очень быстро';
+            
+            speedValue.textContent = speedText;
+        }
+
+        // Начало сортировки
+        function startSorting() {
+            isSorting = true;
+            isPaused = false;
+            startBtn.disabled = true;
+            pauseBtn.disabled = false;
+            resetStats();
+            startTime = Date.now();
+            
+            // Создаем копию массива для сортировки
+            const arrayCopy = [...array];
+            
+            // Очищаем очередь анимации
+            animationQueue = [];
+            currentStep = 0;
+            
+            // Выбираем алгоритм сортировки
+            switch(algorithm) {
+                case 'bubble':
+                    bubbleSort(arrayCopy);
+                    break;
+                case 'quick':
+                    quickSort(arrayCopy, 0, arrayCopy.length - 1);
+                    break;
+                case 'selection':
+                    selectionSort(arrayCopy);
+                    break;
+            }
+            
+            // Добавляем финальный шаг - отметка всех элементов как отсортированных
+            animationQueue.push({
+                action: 'markAllSorted',
+                arrayState: [...arrayCopy]
+            });
+            
+            // Начинаем анимацию
+            processAnimationQueue();
+        }
+
+        // Обработка очереди анимации
+        function processAnimationQueue() {
+            if (isPaused) return;
+            
+            if (currentStep < animationQueue.length) {
+                executeNextStep();
+                
+                // Определяем задержку в зависимости от скорости
+                const delay = 1100 - (speed * 10); // от 1000ms до 100ms
+                
+                setTimeout(() => {
+                    processAnimationQueue();
+                }, delay);
+            } else {
+                // Сортировка завершена
+                finishSorting();
+            }
+        }
+
+        // Выполнение следующего шага анимации
+        function executeNextStep() {
+            if (currentStep >= animationQueue.length) return;
+            
+            const step = animationQueue[currentStep];
+            
+            switch(step.action) {
+                case 'compare':
+                    highlightBars(step.indices, 'compared');
+                    stats.comparisons++;
+                    break;
+                    
+                case 'swap':
+                    highlightBars(step.indices, 'swapped');
+                    // Обновляем массив
+                    [array[step.indices[0]], array[step.indices[1]]] = 
+                    [array[step.indices[1]], array[step.indices[0]]];
+                    renderArray();
+                    stats.swaps++;
+                    break;
+                    
+                case 'pivot':
+                    highlightBars([step.index], 'pivot');
+                    break;
+                    
+                case 'markSorted':
+                    markBarAsSorted(step.index);
+                    break;
+                    
+                case 'markAllSorted':
+                    markAllBarsAsSorted();
+                    array = [...step.arrayState];
+                    break;
+            }
+            
+            // Обновляем время
+            stats.time = Date.now() - startTime;
+            updateStatsDisplay();
+            
+            currentStep++;
+        }
+
+        // Подсветка элементов
+        function highlightBars(indices, className) {
+            const bars = document.querySelectorAll('.array-bar');
+            
+            // Сбрасываем предыдущие подсветки
+            bars.forEach(bar => {
+                bar.classList.remove('compared', 'swapped', 'pivot');
+            });
+            
+            // Применяем новую подсветку
+            indices.forEach(index => {
+                if (bars[index]) {
+                    bars[index].classList.add(className);
+                    bars[index].classList.add('pulse');
+                    
+                    // Убираем анимацию после завершения
+                    setTimeout(() => {
+                        bars[index].classList.remove('pulse');
+                    }, 300);
+                }
+            });
+        }
+
+        // Отметка элемента как отсортированного
+        function markBarAsSorted(index) {
+            const bars = document.querySelectorAll('.array-bar');
+            if (bars[index]) {
+                bars[index].classList.add('sorted');
+            }
+        }
+
+        // Отметка всех элементов как отсортированных
+        function markAllBarsAsSorted() {
+            const bars = document.querySelectorAll('.array-bar');
+            bars.forEach(bar => {
+                bar.classList.remove('compared', 'swapped', 'pivot');
+                bar.classList.add('sorted');
+            });
+        }
+
+        // Завершение сортировки
+        function finishSorting() {
+            isSorting = false;
+            startBtn.disabled = false;
+            pauseBtn.disabled = true;
+            
+            // Анимация завершения
+            arrayContainer.classList.add('highlight');
+            setTimeout(() => {
+                arrayContainer.classList.remove('highlight');
+            }, 1000);
+        }
+
+        // Алгоритмы сортировки (генерируют шаги для анимации)
+
+        // Пузырьковая сортировка
+        function bubbleSort(arr) {
+            const n = arr.length;
+            let swapped;
+            
+            for (let i = 0; i < n - 1; i++) {
+                swapped = false;
+                for (let j = 0; j < n - i - 1; j++) {
+                    // Шаг сравнения
+                    animationQueue.push({
+                        action: 'compare',
+                        indices: [j, j + 1]
+                    });
+                    
+                    if (arr[j] > arr[j + 1]) {
+                        // Шаг обмена
+                        animationQueue.push({
+                            action: 'swap',
+                            indices: [j, j + 1]
+                        });
+                        
+                        [arr[j], arr[j + 1]] = [arr[j + 1], arr[j]];
+                        swapped = true;
+                    }
+                }
+                
+                // Отмечаем последний элемент как отсортированный
+                animationQueue.push({
+                    action: 'markSorted',
+                    index: n - i - 1
+                });
+                
+                if (!swapped) break;
+            }
+            
+            // Отмечаем оставшиеся элементы как отсортированные
+            for (let i = 0; i < n; i++) {
+                animationQueue.push({
+                    action: 'markSorted',
+                    index: i
+                });
+            }
+        }
+
+        // Быстрая сортировка
+        function quickSort(arr, low, high) {
+            if (low < high) {
+                const pi = partition(arr, low, high);
+                
+                // Рекурсивно сортируем элементы до и после раздела
+                quickSort(arr, low, pi - 1);
+                quickSort(arr, pi + 1, high);
+            }
+        }
+
+        function partition(arr, low, high) {
+            // Выбор опорного элемента (последний элемент)
+            const pivot = arr[high];
+            
+            // Отмечаем опорный элемент
+            animationQueue.push({
+                action: 'pivot',
+                index: high
+            });
+            
+            let i = low - 1;
+            
+            for (let j = low; j < high; j++) {
+                // Сравнение с опорным элементом
+                animationQueue.push({
+                    action: 'compare',
+                    indices: [j, high]
+                });
+                
+                if (arr[j] < pivot) {
+                    i++;
+                    
+                    if (i !== j) {
+                        // Обмен элементов
+                        animationQueue.push({
+                            action: 'swap',
+                            indices: [i, j]
+                        });
+                        
+                        [arr[i], arr[j]] = [arr[j], arr[i]];
+                    }
+                }
+            }
+            
+            // Помещаем опорный элемент на правильную позицию
+            if (i + 1 !== high) {
+                animationQueue.push({
+                    action: 'swap',
+                    indices: [i + 1, high]
+                });
+                
+                [arr[i + 1], arr[high]] = [arr[high], arr[i + 1]];
+            }
+            
+            // Отмечаем опорный элемент как отсортированный
+            animationQueue.push({
+                action: 'markSorted',
+                index: i + 1
+            });
+            
+            return i + 1;
+        }
+
+        // Сортировка выбором
+        function selectionSort(arr) {
+            const n = arr.length;
+            
+            for (let i = 0; i < n - 1; i++) {
+                let minIdx = i;
+                
+                // Находим минимальный элемент в неотсортированной части
+                for (let j = i + 1; j < n; j++) {
+                    // Сравнение элементов
+                    animationQueue.push({
+                        action: 'compare',
+                        indices: [minIdx, j]
+                    });
+                    
+                    if (arr[j] < arr[minIdx]) {
+                        minIdx = j;
+                    }
+                }
+                
+                // Меняем минимальный элемент с первым неотсортированным
+                if (minIdx !== i) {
+                    animationQueue.push({
+                        action: 'swap',
+                        indices: [i, minIdx]
+                    });
+                    
+                    [arr[i], arr[minIdx]] = [arr[minIdx], arr[i]];
+                }
+                
+                // Отмечаем элемент как отсортированный
+                animationQueue.push({
+                    action: 'markSorted',
+                    index: i
+                });
+            }
+            
+            // Отмечаем последний элемент как отсортированный
+            animationQueue.push({
+                action: 'markSorted',
+                index: n - 1
+            });
+        }
+    </script>
+</body>
+</html>
